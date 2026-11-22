@@ -295,14 +295,7 @@ typedef struct {
   Ogl_Buf buffer;
   uint64_t start_offset;
   uint64_t size;
-}Ogl_Uniform_Buffer_Slot;
-
-typedef struct {
-  const char *name;
-  Ogl_Buf buffer;
-  uint64_t start_offset;
-  uint64_t size;
-}Ogl_SSBO_Slot;
+}Ogl_Buffer_Slot;
 
 typedef struct {
   Ogl_Buf buffer;
@@ -313,13 +306,6 @@ typedef struct {
   const char *name;
   Ogl_Tex tex;
 } Ogl_Tex_Slot;
-
-typedef struct {
-  const char *name;
-  Ogl_Tex img;
-} Ogl_Img_Slot;
-
-//FIXME: Should probably name it oglRT
 
 typedef enum {
   OGL_RT_CMASK_R = (0x1 << 0),
@@ -356,10 +342,10 @@ typedef struct {
 
   // TODO: maybe SSBO_Slot and UBO_Slot should become Buffer_Slot and Tex/Img become just Tex_Slot
   Ogl_Vertex_Buffer_Slot  vbos[OGL_MAX_VERTEX_BUFFERS];
-  Ogl_Uniform_Buffer_Slot ubos[OGL_MAX_UNIFORM_BUFFERS];
-  Ogl_SSBO_Slot           ssbos[OGL_MAX_UNIFORM_BUFFERS];
+  Ogl_Buffer_Slot         ubos[OGL_MAX_UNIFORM_BUFFERS];
+  Ogl_Buffer_Slot           ssbos[OGL_MAX_UNIFORM_BUFFERS];
   Ogl_Tex_Slot            textures[OGL_MAX_ACTIVE_TEXTURES];
-  Ogl_Img_Slot            images[OGL_MAX_ACTIVE_TEXTURES];
+  Ogl_Tex_Slot            images[OGL_MAX_ACTIVE_TEXTURES];
 
   Ogl_RT rt;
 
@@ -371,10 +357,10 @@ typedef struct {
 // This is a great resource on compute: https://antongerdelan.net/opengl/compute.html
 typedef struct {
   Ogl_Shader sp;
-  Ogl_Uniform_Buffer_Slot ubos[OGL_MAX_UNIFORM_BUFFERS];
-  Ogl_SSBO_Slot ssbos[OGL_MAX_UNIFORM_BUFFERS];
+  Ogl_Buffer_Slot ubos[OGL_MAX_UNIFORM_BUFFERS];
+  Ogl_Buffer_Slot ssbos[OGL_MAX_UNIFORM_BUFFERS];
   Ogl_Tex_Slot            textures[OGL_MAX_ACTIVE_TEXTURES];
-  Ogl_Img_Slot            images[OGL_MAX_ACTIVE_TEXTURES];
+  Ogl_Tex_Slot            images[OGL_MAX_ACTIVE_TEXTURES];
 } Ogl_Compute_Bundle;
 
 
@@ -397,7 +383,7 @@ typedef struct {
 
   bool ogl_tex_init(Ogl_Tex *tex, uint8_t *data, uint32_t w, uint32_t h, Ogl_Tex_Format format, Ogl_Tex_Params params);
   void ogl_tex_update(Ogl_Tex *tex, uint8_t *data, uint32_t w, uint32_t h, Ogl_Tex_Format format, Ogl_Tex_Params params);
-  void ogl_tex_read(Ogl_Tex *tex, u8 *data);
+  void ogl_tex_get(Ogl_Tex *tex, u8 *data);
   Ogl_Tex ogl_tex_make(uint8_t *data, uint32_t w, uint32_t h, Ogl_Tex_Format format, Ogl_Tex_Params params);
   void ogl_tex_deinit(Ogl_Tex *tex);
 
@@ -725,7 +711,7 @@ static GLint ogl_tex_format_component_num(Ogl_Tex_Format format) {
   }
 }
 
-void ogl_tex_read(Ogl_Tex *tex, u8 *data) {
+void ogl_tex_get(Ogl_Tex *tex, u8 *data) {
   GLenum type = ogl_tex_format_to_gl_type(tex->format);
   //GLint internal_format = ogl_tex_format_to_gl_internal_format(tex->format);
   GLenum image_format = ogl_tex_format_to_gl_format(tex->format);
@@ -870,7 +856,7 @@ void ogl_render_bundle_destroy(Ogl_Render_Bundle *bundle) {
     }
   }
   for (uint64_t slot_idx = 0; slot_idx < OGL_MAX_UNIFORM_BUFFERS; slot_idx+=1) {
-    Ogl_Uniform_Buffer_Slot *ubo = &bundle->ubos[slot_idx];
+    Ogl_Buffer_Slot* ubo = &bundle->ubos[slot_idx];
     if (ogl_buf_count_bytes(&ubo->buffer) > 0) {
       ogl_buf_deinit(&ubo->buffer);
     }
@@ -906,7 +892,7 @@ static void ogl_render_bundle_bind(Ogl_Render_Bundle *bundle) {
   }
   // Bind the uniform buffer(s)
   for (int64_t slot_idx = 0; slot_idx < OGL_MAX_UNIFORM_BUFFERS; slot_idx+=1) {
-    Ogl_Uniform_Buffer_Slot *ubo = &bundle->ubos[slot_idx];
+    Ogl_Buffer_Slot *ubo = &bundle->ubos[slot_idx];
     if (ogl_buf_count_bytes(&ubo->buffer) > 0) {
       GLuint ubo_block_idx = glGetUniformBlockIndex(bundle->sp.impl_state, ubo->name);
       glUniformBlockBinding(bundle->sp.impl_state, ubo_block_idx, slot_idx);
@@ -915,7 +901,7 @@ static void ogl_render_bundle_bind(Ogl_Render_Bundle *bundle) {
   }
   // Bind the ssbo(s)
   for (int64_t slot_idx = 0; slot_idx < OGL_MAX_SSBOS; slot_idx+=1) {
-    Ogl_SSBO_Slot *ssbo = &bundle->ssbos[slot_idx];
+    Ogl_Buffer_Slot *ssbo = &bundle->ssbos[slot_idx];
     if (ogl_buf_count_bytes(&ssbo->buffer) > 0) {
       GLuint ssbo_block_idx = glGetProgramResourceIndex(bundle->sp.impl_state, GL_SHADER_STORAGE_BLOCK, ssbo->name);
       glBindBufferBase(GL_SHADER_STORAGE_BUFFER, ssbo_block_idx, slot_idx);
@@ -936,11 +922,11 @@ static void ogl_render_bundle_bind(Ogl_Render_Bundle *bundle) {
   }
   // Bind the image(s)
   for (int64_t slot_idx = 0; slot_idx < OGL_MAX_ACTIVE_TEXTURES; slot_idx+=1) {
-    Ogl_Img_Slot *img = &bundle->images[slot_idx];
-    if (img->img.impl_state) {
-      glBindImageTexture(slot_idx, img->img.impl_state, 0, 
+    Ogl_Tex_Slot *img = &bundle->images[slot_idx];
+    if (img->tex.impl_state) {
+      glBindImageTexture(slot_idx, img->tex.impl_state, 0, 
           GL_FALSE, 0, GL_READ_WRITE, 
-          ogl_tex_format_to_gl_internal_format(img->img.format)
+          ogl_tex_format_to_gl_internal_format(img->tex.format)
       );
     }
   }
@@ -1066,17 +1052,17 @@ void ogl_compute_bundle_dispatch(Ogl_Compute_Bundle *bundle, int wx, int wy, int
   }
   // Bind the image(s)
   for (int64_t slot_idx = 0; slot_idx < OGL_MAX_ACTIVE_TEXTURES; slot_idx+=1) {
-    Ogl_Img_Slot *img = &bundle->images[slot_idx];
-    if (img->img.impl_state) {
-      glBindImageTexture(slot_idx, img->img.impl_state, 0, 
+    Ogl_Tex_Slot *img = &bundle->images[slot_idx];
+    if (img->tex.impl_state) {
+      glBindImageTexture(slot_idx, img->tex.impl_state, 0, 
           GL_FALSE, 0, GL_READ_WRITE, 
-          ogl_tex_format_to_gl_internal_format(img->img.format)
+          ogl_tex_format_to_gl_internal_format(img->tex.format)
       );
     }
   }
   // Bind the ssbo(s)
   for (int64_t slot_idx = 0; slot_idx < OGL_MAX_SSBOS; slot_idx+=1) {
-    Ogl_SSBO_Slot *ssbo = &bundle->ssbos[slot_idx];
+    Ogl_Buffer_Slot *ssbo = &bundle->ssbos[slot_idx];
     if (ogl_buf_count_bytes(&ssbo->buffer) > 0) {
       GLuint ssbo_block_idx = glGetProgramResourceIndex(bundle->sp.impl_state, GL_SHADER_STORAGE_BLOCK, ssbo->name);
       glBindBufferBase(GL_SHADER_STORAGE_BUFFER, ssbo_block_idx, slot_idx);

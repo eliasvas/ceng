@@ -132,16 +132,12 @@ void r3d_try_load_shaders(rect viewport) {
     calc_cascade_frusta_bundle = (Ogl_Compute_Bundle) {
       .sp = ogl_shader_make((char*)CALC_CASCADE_FRUSTA_CS, nullptr),
       .ssbos =  {
-        [0] = (Ogl_SSBO_Slot){
+        [0] = (Ogl_Buffer_Slot){
           .name = "buf",
           .buffer = ogl_buf_make(OGL_BUF_KIND_SSBO, OGL_BUF_HINT_DYNAMIC, &sdata, 1, sizeof(Depth_Range_SSBO)),
           .start_offset = 0,
           .size = sizeof(Depth_Range_SSBO),
         }
-      },
-      .images = {
-        [0] = { .name = "bounds", .img = ogl_tex_make(nullptr, 8, 1, OGL_TEX_FORMAT_R32UI, (Ogl_Tex_Params){.wrap_s = OGL_TEX_WRAP_MODE_REPEAT}),},
-        [1] = { .name = "global_bounds", .img = ogl_tex_make(nullptr, 2, 1, OGL_TEX_FORMAT_R32UI, (Ogl_Tex_Params){.wrap_s = OGL_TEX_WRAP_MODE_REPEAT}),},
       },
     };
   }

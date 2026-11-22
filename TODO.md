@@ -42,22 +42,9 @@
     - We could.. specify this though, some models shouldn't be messed with the offset is important many times (center = true?)
     - Make a way to only statically link everything?
     - I don't think its correct to have r3d exposed in game.c so much?
-    - Make a UI slider, simple just a label of the value + logic to go up down with hot +/- delta on mousex
-
-    - Immediate dbg API should be contextless !!!!!!!!!!
-    - Some kind of shader include system
-    - Maybe there should be R3D_Ctx and R3D_Pass, we calc the camera too many times right?
-
-    - TODO TODO TODO NOT clearing each depth cascade is bad
-    - TODO TODO TODO NOT clearing each depth cascade is bad
-    - TODO TODO TODO NOT clearing each depth cascade is bad
-    - TODO TODO TODO NOT clearing each depth cascade is bad
-    - Red vis is broken now
-    - Make the calc of lsm happen ONE (1) time/!!!!
 
 ## ogl
     - We need to make the introspection system better, we NEED a way to default initialize textures AND texture arrays like t[0] t[1]
-    - ogl_tex_read should be possible, why why why why
     - project and unproject do the same fucking thing ..
 
 ## demo
