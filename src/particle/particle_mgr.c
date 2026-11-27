@@ -95,11 +95,18 @@ void particle_mgr_render(Game_State *gs, Particle_Mgr *pmgr) {
   R3D_Ctx* particle_pass = r3dc_begin_forward(gs->frame_arena, gs->game_viewport, &gs->cam, &csm_opt, 0);
   for (s64 particle_idx = 0; particle_idx < pmgr->particle_next_idx; particle_idx+=1) {
     Particle *p = &pmgr->particles[particle_idx];
-    if (particle_active(p)) {
-      m4 model = m4_mult(m4_translate(p->pos),m4_scale(v3_multf(p->hdim, 2.0f)));
 
+    if (particle_active(p)) {
+
+#if 0
+      D_Vertex v = (D_Vertex) {.p = p->pos, .c = v4_multf(p->col, MIN(p->lifespan, 1.0))};
+      r3dbg_quad(v, v3_multf(p->hdim, 2));
+#else
+      m4 model = m4_mult(m4_translate(p->pos),m4_scale(v3_multf(p->hdim, 2.0f)));
       r3dc_imm_xy_face(particle_pass, OGL_PRIM_TYPE_TRIANGLE, p->col, model);
+#endif
     }
   }
   r3dc_end(particle_pass);
+
 }

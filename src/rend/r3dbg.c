@@ -12,6 +12,7 @@ R3DBG_Ctx* r3dbg_end() {
   return &g_rdbg_ctx;
 }
 
+// TODO: Most of the time we are adding multiple vertices, maybe just resize before that and put em in no ifs or buts
 void r3dbg_add_vertex(D_Vertex v) {
   Vertex_Chunk_List *tri_list = &g_rdbg_ctx.tri_list;
 
@@ -35,6 +36,19 @@ void r3dbg_tri(D_Vertex v0, D_Vertex v1, D_Vertex v2) {
   r3dbg_add_vertex(v0);
   r3dbg_add_vertex(v1);
   r3dbg_add_vertex(v2);
+}
+
+void r3dbg_quad(D_Vertex center, v3 hdim) {
+  r3dbg_tri(
+    (D_Vertex) {.p = v3_add(center.p, v3m(1*hdim.x, 0*hdim.y, 0*hdim.z)), .c = center.c},
+    (D_Vertex) {.p = v3_add(center.p, v3m(1*hdim.x, 1*hdim.y, 0*hdim.z)), .c = center.c},
+    (D_Vertex) {.p = v3_add(center.p, v3m(0*hdim.x, 1*hdim.y, 0*hdim.z)), .c = center.c}
+  );
+  r3dbg_tri(
+    (D_Vertex) {.p = v3_sub(center.p, v3m(1*hdim.x, 0*hdim.y, 0*hdim.z)), .c = center.c},
+    (D_Vertex) {.p = v3_sub(center.p, v3m(1*hdim.x, 1*hdim.y, 0*hdim.z)), .c = center.c},
+    (D_Vertex) {.p = v3_sub(center.p, v3m(0*hdim.x, 1*hdim.y, 0*hdim.z)), .c = center.c}
+  );
 }
 
 void r3dbg_frustum(frustum f, color c) {
