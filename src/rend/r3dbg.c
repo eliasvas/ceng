@@ -14,6 +14,7 @@ R3DBG_Ctx* r3dbg_end() {
 
 // TODO: Most of the time we are adding multiple vertices, maybe just resize before that and put em in no ifs or buts
 void r3dbg_add_vertex(D_Vertex v) {
+  TIME_BLOCK("R3D_Debug_Build");
   Vertex_Chunk_List *tri_list = &g_rdbg_ctx.tri_list;
 
   // If we dont have enough space we must allocate a new chunk

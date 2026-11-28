@@ -138,6 +138,7 @@ void game_init(struct Game_State *gs) {
 extern void r2d_try_load_shaders();
 
 void game_update(struct Game_State *gs, float dt) {
+  TIME_BLOCK("Game_Update");
   // FIXME: game_viewport shouldn't be used anywhere right? except camera for update of aspect.. e- eventually..
   gs->game_viewport = rec(0,0,gs->wdim.x, gs->wdim.y);
   gs->cam.aspect = gs->game_viewport.w/gs->game_viewport.h;
@@ -224,6 +225,7 @@ void game_draw_origin_grid(struct Game_State *gs, s32 cell_count) {
 }
 
 void game_render(struct Game_State *gs, float dt) {
+  TIME_BLOCK("Game_Render");
   //printf("gs drange01 %f %f\n", gs->csm_opt.drange_01.x, gs->csm_opt.drange_01.y);
   r3d_clear();
   cam_update(&gs->cam, &gs->input, dt);

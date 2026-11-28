@@ -51,6 +51,7 @@ void particle_mgr_kill_emitter(Particle_Mgr *pmgr, Particle_Emitter *emitter) {
 }
 
 void particle_mgr_update(Particle_Mgr *pmgr, f32 dt) {
+  TIME_BLOCK("Particles_Update");
   // Spawn the new particles from the emitters
   for (Particle_Emitter *emitter = pmgr->emitter_first; emitter != nullptr;) {
     Particle_Emitter *next = emitter->next;
@@ -89,8 +90,8 @@ void particle_mgr_update(Particle_Mgr *pmgr, f32 dt) {
 
 // FIXME: slowest code in the universe
 void particle_mgr_render(Game_State *gs, Particle_Mgr *pmgr) {
+  TIME_BLOCK("Particles_Render");
   CSM_Opt csm_opt = csm_opt_default();
-
   // FIXME: Should be transparent!
   R3D_Ctx* particle_pass = r3dc_begin_forward(gs->frame_arena, gs->game_viewport, &gs->cam, &csm_opt, 0);
   for (s64 particle_idx = 0; particle_idx < pmgr->particle_next_idx; particle_idx+=1) {

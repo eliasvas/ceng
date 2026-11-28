@@ -2,6 +2,9 @@
 #define PROFILER_H__
 #include "helper.h"
 
+// TODO: Remove cstdlib maybe?
+// FIXME: descerning region idx from label is TOO slow can we do anything about this
+
 /* Overview:
   - Regions are the actual profiling regions (e.g My_Calculation_Region_Of_Code), there we put inclusive/exclusive timings in cycles.
   - Blocks just mark the execution of one begin_block(..) end_block(..) pair, they contribute to final region timings.
@@ -12,11 +15,11 @@ The scheme here is that we have inclusive and exclusive timings
  */
 
 //  Sample execution:
-//    Fn1
-//   |`` Fn2
-//   |   |``  Fn1
+//    Fn0
+//   |`` Fn1
+//   |   |``  Fn2
 //   |   |   |``
-// t2| t1| t0|
+// t0| t1| t2|
 //   |   |   |..
 //   |   |..
 //   |..
@@ -29,15 +32,11 @@ The scheme here is that we have inclusive and exclusive timings
 //  end(fn1) -> delta = b0_fn1.begin - os_now(), region[fn1].inc = b0_fn1.old_inc + delta, region[fn1].exc += delta  <- inclusive timing is overwritten to have root F1's timing(!!), that's the shit
 
 
-// TODO: make this profiler not work on release builds.. for SPEED
-// TODO: change xxx_cyc they are not really cycles, just intervals of the performance counter
-// TODO: DONT use printf please.. we DONT like the c standard library
-
 typedef struct {
   u32 hit_count;
   u64 elapsed_inclusive_cyc; // cycles in this region + all children
   u64 elapsed_exclusive_cyc; // includes ONLY this region ( not children )
-  const char *label;
+  char label[64]; // TODO: Switch to string slices maybe?
 } Profiler_Region;
 
 typedef struct {
@@ -45,7 +44,7 @@ typedef struct {
   u64 end_cyc;
   u32 parent_idx;
   u32 region_idx;
-  const char *region_label;
+  char region_label[64];
   // the root time for our region when the block started, will be updated at the end_block incrementing actual delta
   u64 old_elapsed_inclusive_cyc;
 } Profiler_Block;
@@ -62,7 +61,11 @@ typedef struct {
 
 #define NAME_CONCAT2(A, B) A##B
 #define NAME_CONCAT(A, B) NAME_CONCAT2(A, B)
-#define TIME_BLOCK(Name) Profiler_Block NAME_CONCAT(Block,__LINE__) __attribute__ ((__cleanup__(profiler_block_end)))  = profiler_block_begin(Name, __COUNTER__ + 1);
+#define TIME_BLOCK(Name) \
+  static u32 region_idx = 0; \
+  if (!region_idx) region_idx = profiler_region_idx_from_label(Name); \
+  Profiler_Block NAME_CONCAT(Block,__LINE__) \
+  __attribute__ ((__cleanup__(profiler_block_end))) = profiler_block_begin(Name, region_idx);
 #define TIME_FUNC TIME_BLOCK(__func__)
 
 #ifdef PROFILER_IMPLEMENTATION
@@ -88,16 +91,32 @@ typedef struct {
     for (u64 i = 0; i < MAX_PROFILE_REGIONS; ++i) {
       Profiler_Region *region = &g_prof.regions[i];
       if (region->elapsed_inclusive_cyc) {
-      printf("Region %s(%u):", region->label, region->hit_count);
-      printf("%lu cycles, (%.2f%%", region->elapsed_exclusive_cyc, 100.0 * ((f64)region->elapsed_exclusive_cyc / (f64)total_cyc));
-      if (region->elapsed_inclusive_cyc != region->elapsed_exclusive_cyc) {
-        f64 percent_elapsed_inclusive = 100.0 * ((f64)region->elapsed_inclusive_cyc / (f64)total_cyc);
-        printf(", %.2f%% w/ children", percent_elapsed_inclusive);
-      }
-      printf(")\n");
+        printf("Region %s(%u):", region->label, region->hit_count);
+        printf("%lu cycles, (%.2f%%", region->elapsed_exclusive_cyc, 100.0 * ((f64)region->elapsed_exclusive_cyc / (f64)total_cyc));
+        if (region->elapsed_inclusive_cyc != region->elapsed_exclusive_cyc) {
+          f64 percent_elapsed_inclusive = 100.0 * ((f64)region->elapsed_inclusive_cyc / (f64)total_cyc);
+          printf(", %.2f%% w/ children", percent_elapsed_inclusive);
+        }
+        printf(")\n");
       }
     }
     printf("-----------------------\n");
+  }
+
+  u32 profiler_region_idx_from_label(const char *label) {
+    for (s32 idx = 1; idx < MAX_PROFILE_REGIONS; idx+=1) {
+      if (strcmp(label, g_prof.regions[idx].label) == 0) {
+        return idx;
+      }
+    }
+    for (s32 idx = 1; idx < MAX_PROFILE_REGIONS; idx+=1) {
+      if (strlen(g_prof.regions[idx].label) == 0) {
+        M_CPY(g_prof.regions[idx].label, label, strlen(label));
+        return idx;
+      }
+    }
+    assert(false && "Too many profiler regions!");
+    return 0;
   }
 
   void profiler_end_and_print() {
@@ -109,13 +128,17 @@ typedef struct {
     Profiler_Region *region = &g_prof.regions[region_idx];
 
     Profiler_Block block = (Profiler_Block){
-      .region_label = region_label,
       .region_idx = region_idx,
       .begin_cyc = platform_read_cpu_timer(),
       .old_elapsed_inclusive_cyc = region->elapsed_inclusive_cyc,
       .parent_idx = g_parent_idx, // By default its zero, which encodes no parent! we want NO invalid Region pointers OK!?!?!?
     };
     g_parent_idx = region_idx;
+
+    u32 label_count = strlen(region_label);
+    assert(label_count < 64);
+    M_CPY((char*)block.region_label, region_label, label_count);
+    block.region_label[label_count] = (char)'\0';
 
     return block;
   }
@@ -132,7 +155,12 @@ typedef struct {
     region->elapsed_exclusive_cyc += delta;
     parent->elapsed_exclusive_cyc -= delta;
 
-    region->label = block->region_label;
+#if 0
+    // copy the label back (is this needed?)
+    u32 label_count = strlen(block->region_label);
+    M_CPY((char*)region->label, block->region_label, label_count);
+    region->label[label_count] = (char)'\0';
+#endif
 
     g_parent_idx = block->parent_idx; // reset the parent index to the blocks actual parent (It might have changed through execution)
   }
@@ -141,6 +169,7 @@ typedef struct {
   void profiler_end_and_print();
   Profiler_Block profiler_block_begin(const char *region_label, u64 region_idx);
   void profiler_block_end(Profiler_Block *block);
+  u32 profiler_region_idx_from_label(const char *label);
 #endif 
 
 #endif

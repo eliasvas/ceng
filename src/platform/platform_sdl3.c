@@ -454,7 +454,8 @@ int main(void) {
   // 3. Game Loop
   /////////////////////////////////////////////////////
 
-  while (true) {
+  static b32 running = true;
+  while (running) {
     frame_count+=1;
     u64 frame_start = platform_read_cpu_timer();
     ogl_clear(nullptr);
@@ -480,7 +481,8 @@ int main(void) {
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
       if (event.type == SDL_EVENT_QUIT) {
-        exit(1);
+        running = false;
+        break;
       }
       Input_Event_Node input_event = {};
       if (event.type == SDL_EVENT_QUIT) {
@@ -528,13 +530,10 @@ int main(void) {
     // 3.3 Perform update + render calling the game lib
     /////////////////////////////////////////////////////
     {
-      TIME_BLOCK("GAME_UPDATERENDER");
+      TIME_BLOCK("Game_UR");
       r2d_begin(gs.frame_arena, gs.game_viewport);
       game_api.update(&gs, dt);
       game_api.render(&gs, dt);
-#ifdef SOFT_REND
-      ogl_tex_update(&gs.g_backbuffer, (u8*)gs.pixels, gs.wdim.x, gs.wdim.y, OGL_TEX_FORMAT_RGBA8U, (Ogl_Tex_Params){});
-#endif
     }
 
     /////////////////////////////////////////////////////
@@ -548,7 +547,7 @@ int main(void) {
 #if !(ARCH_WASM64 || ARCH_WASM32)
   // Swap the window 
   {
-    TIME_BLOCK("Swap Window");
+    TIME_BLOCK("Swap_Window");
     SDL_GL_SwapWindow(window);
   }
 #endif // !(ARCH_WASM64 || ARCH_WASM32)
@@ -568,5 +567,6 @@ int main(void) {
   // 4. Print profiler info + cleanup (optional)
   /////////////////////////////////////////////////////
   profiler_end_and_print();
+
   return 0;
 }

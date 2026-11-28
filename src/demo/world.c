@@ -371,6 +371,7 @@ Entity *world_pick_entity(World *world, ray r) {
 
 
 void world_update_render(Game_State *gs, f32 dt) {
+  TIME_BLOCK("World_Update_Render");
   World *world = gs->world;
   world->input = &gs->input;
   world->rcommand_count = 0;
