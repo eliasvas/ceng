@@ -147,7 +147,7 @@ void game_update(struct Game_State *gs, float dt) {
   r3dbg_setup(gs->frame_arena);
 
 #if 0
-  r3dbg_tri(
+   r3dbg_tri(
     (D_Vertex){v3m(0,0,0), v4_multf(CLR_GREEN_EVA, 0.7)},
     (D_Vertex){v3m(0,8,0), v4_multf(CLR_RED_PINK, 0.7)},
     (D_Vertex){v3m(8,0,0), v4_multf(CLR_YELLOW, 0.7)}
@@ -351,7 +351,7 @@ void game_render(struct Game_State *gs, float dt) {
       if (!(gs->enabled_cascades & (0x1 << cascade_idx))) continue;
 
       color cc = CLR_ALPHA(csm_get_cascade_idx_color(cascade_idx), 0.2);
-      r3dbg_frustum(opaque_pass->opt.cascade_frustum[cascade_idx], cc);
+      r3dbg_frustum(opaque_pass->opt.cascade_frustum[cascade_idx], cc, false);
     }
   }
 
@@ -359,6 +359,21 @@ void game_render(struct Game_State *gs, float dt) {
   ///////////////////////
   // BVH  VISUALIZATION
   ///////////////////////
+
+
+  if (gs->rflags & R3D_FLAG_LSM_VIS) {
+
+    for (s32 cascade_idx = 0; cascade_idx < CSM_MAX_CASCADES; cascade_idx+=1) {
+      if (!(gs->enabled_cascades & (0x1 << cascade_idx))) continue;
+
+      color cc = CLR_ALPHA(csm_get_cascade_idx_color(cascade_idx), 0.3);
+      m4 m = m4_mult(m4_scale(v3m(2,2,2)), m4_inv(opaque_pass->lsms[cascade_idx]));
+      //m = m4d(1.0);
+      r3dbg_cube(m, cc, true);
+    }
+
+    printf("Make amtrix -> cube!\n");
+  }
 
 
   if (gs->rflags & R3D_FLAG_BVH_TEST) {
@@ -405,6 +420,20 @@ void game_render(struct Game_State *gs, float dt) {
     }
     r3dc_imm_verts(transparent_pass, verts, vcount, OGL_PRIM_TYPE_TRIANGLE, m4d(1.0));
   }
+  vcount = 0;
+  for (Vertex_Chunk_Node *node = dbg_ctx->line_list.first; node != nullptr; node=node->next) {
+    for (s32 vidx = 0; vidx < node->count; vidx+=1) {
+      D_Vertex v = node->verts[vidx];
+      Uber_Vertex newvert = (Uber_Vertex) {
+        .pos = v.p,
+        .col_0 = v.c,
+        .joint_0 = iv4m(1,0,0,0),
+        .weight_0 = v4m(1,0,0,0)
+      };
+      verts[vcount++] = newvert;
+    }
+    r3dc_imm_verts(transparent_pass, verts, vcount, OGL_PRIM_TYPE_LINE, m4d(1.0));
+  }
   r3dc_end(transparent_pass);
 
 
@@ -448,7 +477,7 @@ void game_render(struct Game_State *gs, float dt) {
 
     // TODO: CHANGE LIGHTDIR VIA SLIDER
     // TODO: ON/OFF the cascade visualization!!
-    gui_flag_selection(STR8L("rflags:"), 30, &gs->rflags, 5);
+    gui_flag_selection(STR8L("rflags:"), 30, &gs->rflags, 6);
     gui_flag_selection(STR8L("cascade:"), 30, &gs->enabled_cascades, 4);
     gui_single_selection(STR8L("fit:"), 30, &gs->csm_opt.fit_mode, 2);
     gui_single_selection(STR8L("split algo:"), 30, &gs->csm_opt.split_mode, 5);

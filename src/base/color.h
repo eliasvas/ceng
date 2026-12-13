@@ -12,6 +12,7 @@ typedef v4 color;
 #define CLR_VARG(c) (c).x, (c).y, (c).z, (c).w
 #define CLR_VARG_256(c) COL_VARG(col((c).x*255, (c).y*255,(c).z*255,(c).w*255))
 
+#define CLR_BLACK  (clr(0,0,0,1))
 #define CLR_WHITE  (clr(1,1,1,1))
 #define CLR_RED    (clr(1,0,0,1))
 #define CLR_GREEN  (clr(0,1,0,1))

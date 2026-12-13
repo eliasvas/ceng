@@ -53,7 +53,8 @@ typedef enum {
   R3D_FLAG_RENDER_MESHES = (0x1 << 1),
   R3D_FLAG_RENDER_BOXES  = (0x1 << 2),
   R3D_FLAG_CASCADE_VIS   = (0x1 << 3),
-  R3D_FLAG_BVH_TEST      = (0x1 << 4),
+  R3D_FLAG_LSM_VIS       = (0x1 << 4),
+  R3D_FLAG_BVH_TEST      = (0x1 << 5),
   // ADD MORE
 } R3D_Ctx_Flags;
 

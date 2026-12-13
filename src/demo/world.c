@@ -331,7 +331,7 @@ void world_render_bvh(World *world, BVH_Node *node, m4 vp, rect viewport, BVH_Re
     }
 
     if (rc.kind == BVH_RENDER_EVERYTHING) {
-      r3dbg_cube(worldmat, rc.colors[rc.clr_idx % ARRAY_COUNT(rc.colors)]);
+      r3dbg_cube(worldmat, rc.colors[rc.clr_idx % ARRAY_COUNT(rc.colors)], false);
     } else if (rc.kind == BVH_RENDER_LEVEL_BY_LEVEL) {
       // TODO: level_count is calculated for every node, VERY wasteful, optimize this!!!
       s32 level_count = bvh_count_levels(world->bvh_root, 0);
@@ -339,7 +339,7 @@ void world_render_bvh(World *world, BVH_Node *node, m4 vp, rect viewport, BVH_Re
       s32 depth = bvh_get_node_depth(node);
       s32 wanted_depth = (s32)(rc.running_time_sec / rc.seconds_per_level) % (level_count+1); 
       if (depth == wanted_depth || (node->is_leaf && depth < wanted_depth)) {
-        r3dbg_cube(worldmat, rc.colors[rc.clr_idx % ARRAY_COUNT(rc.colors)]);
+        r3dbg_cube(worldmat, rc.colors[rc.clr_idx % ARRAY_COUNT(rc.colors)], false);
       }
     }
     //world_render_bvh(world, node->next, vp, viewport, rc);

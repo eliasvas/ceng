@@ -39,9 +39,9 @@ typedef struct {
 
 void r3dbg_setup(Arena *arena);
 R3DBG_Ctx* r3dbg_end();
-void r3dbg_tri(D_Vertex v0, D_Vertex v1, D_Vertex v2);
-void r3dbg_quad(D_Vertex center, v3 hdim);
-void r3dbg_frustum(frustum f, color c);
-void r3dbg_cube(m4 model, color c);
+void r3dbg_tri(D_Vertex v0, D_Vertex v1, D_Vertex v2, b32 add_line);
+void r3dbg_quad(D_Vertex center, v3 hdim, b32 add_line);
+void r3dbg_frustum(frustum f, color c, b32 add_line);
+void r3dbg_cube(m4 model, color c, b32 add_line);
 
 #endif
