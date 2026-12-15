@@ -52,7 +52,7 @@ typedef struct {
 // TODO: Make this configurable
 static CSM_Opt csm_opt_default() {
   CSM_Opt default_options = (CSM_Opt) {
-    .zadd = 100,
+    .zadd = 0,
     .isect_bvh = true,
     //.split_policy = CSM_SPLIT_MANUAL,
     //.split_policy = CSM_SPLIT_LOGARITHMIC,

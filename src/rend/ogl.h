@@ -1,9 +1,3 @@
-// TODO: Maybe we can make a macro like OGL_SCOPY(..) to shallow copy and be able to use Bundles/RTs as caches!
-// FIXME: The example needs some work ok? maybe it should be a function so it gets compiled every time for checking
-// TODO: Stencil, do we need anything for stencil in the API?
-// TODO: put compute shadrs under a flag..
-// TODO: SSBO support for render and compute bundles
-
 /* 
 ogl - a minimal OpenGL abstraction layer - eliasvas
 

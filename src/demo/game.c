@@ -264,6 +264,7 @@ void game_render(struct Game_State *gs, float dt) {
   ///////////////////////
   // SHADOW PASS
   ///////////////////////
+#if 1
   for (s32 cascade_idx = 0; cascade_idx < 4; cascade_idx+=1) {
     if (!(gs->enabled_cascades & (0x1 << cascade_idx))) continue;
     R3D_Ctx* shadow_pass = r3dc_begin_depth_i(gs->frame_arena, gs->game_viewport, &gs->cam, &gs->csm_opt, cascade_idx, 0);
@@ -285,6 +286,7 @@ void game_render(struct Game_State *gs, float dt) {
     }
     r3dc_end(shadow_pass);
   } 
+#endif
 
 
   ///////////////////////
@@ -371,8 +373,6 @@ void game_render(struct Game_State *gs, float dt) {
       //m = m4d(1.0);
       r3dbg_cube(m, cc, true);
     }
-
-    printf("Make amtrix -> cube!\n");
   }
 
 
@@ -497,8 +497,8 @@ void game_render(struct Game_State *gs, float dt) {
     }
 
     // This is just for frame arena to have enough data to cause a spike in memory..
-    f32 *random_yuge_alloc = arena_push_array(gs->frame_arena, char, MB(10)); 
-    assert(random_yuge_alloc);
+    //f32 *random_yuge_alloc = arena_push_array(gs->frame_arena, char, MB(10)); 
+    //assert(random_yuge_alloc);
 
     // Usage percentages for persistent frame and scratch arenas
     f32 pers_pct = arena_get_pct_filled(gs->persistent_arena); 
