@@ -22,6 +22,11 @@ typedef enum {
   CSM_FIT_SDSM, // Fits tightly to the depth sampled sub-frusta
 } CSM_Fit_Mode;
 
+typedef enum {
+  CSM_EXTRA_ISECT_BVH = (0x1), // Will try to minimize LSMs by intersecting BVH bboxes
+  CSM_EXTRA_PANCAKE   = (0x2), // Will collapse fragments behind view frustum to near plane 
+}CSM_Extra_Flags;
+
 typedef struct {
 
   f32 zadd;
@@ -37,10 +42,8 @@ typedef struct {
   v2 drange_vs;
 
   bbox scene_bbox;
-  u32 isect_bvh;
 
-
-  b32 vis_flags; // ????
+  CSM_Extra_Flags eflags;
 
   f32 splits[CSM_MAX_CASCADES+1];
   frustum cascade_frustum[CSM_MAX_CASCADES];
@@ -53,7 +56,7 @@ typedef struct {
 static CSM_Opt csm_opt_default() {
   CSM_Opt default_options = (CSM_Opt) {
     .zadd = 0,
-    .isect_bvh = true,
+    .eflags = CSM_EXTRA_ISECT_BVH | CSM_EXTRA_PANCAKE,
     //.split_policy = CSM_SPLIT_MANUAL,
     //.split_policy = CSM_SPLIT_LOGARITHMIC,
     //.split_policy = CSM_SPLIT_UNIFORM,
@@ -179,7 +182,7 @@ static m4 csm_calc_lsm_i(rect viewport, Camera *camera, CSM_Opt *csm_opt, s32 in
     f,
     csm_opt->light_dir, 
     csm_opt->zadd,
-    (csm_opt->isect_bvh) ? csm_opt->scene_bbox : bbox_inf() 
+    (csm_opt->eflags & CSM_EXTRA_ISECT_BVH) ? csm_opt->scene_bbox : bbox_inf() 
   );
 
   return lsm;

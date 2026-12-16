@@ -1,0 +1,2 @@
+#undef PANCAKE_ENABLED
+#define PANCAKE_ENABLED 1

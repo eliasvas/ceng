@@ -10,3 +10,5 @@ layout (std140) uniform PerFrameData {
   vec4 cascade_bounds;
   int cascade_idx;
 };
+
+#define PANCAKE_ENABLED 0

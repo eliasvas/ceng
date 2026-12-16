@@ -27,7 +27,7 @@ Camera cam_make_default() {
     .near = 0.1,
     .far = 100,
     .aspect = 1.0,
-    .fovx = 45.0,
+    .fovx = M_PI/2.0,
     .speed = 10.0,
     .xform = transform_make(v3m(0,0,20), QUAT_ONE, v3m(1,1,1)),
   };

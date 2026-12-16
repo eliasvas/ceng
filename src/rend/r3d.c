@@ -10,6 +10,8 @@ static Ogl_RT offscreen_rt;
 
 static Ogl_Render_Bundle uber_shadow_bundle = {};
 static Ogl_RT shadow_rt;
+static Ogl_Shader shadow_shader;
+static Ogl_Shader shadow_shader_pancake;
 
 static Ogl_Render_Bundle uber_transparent_bundle = {};
 static Ogl_RT transparent_rt;
@@ -75,6 +77,17 @@ Ogl_RT* r3d_rt_from_render_mode(R3D_Render_Mode rmode) {
   static const u8 UBER_FS[] = {
 #embed "shaders/common.glsl" suffix(, '\n',)
 #embed "shaders/uber.frag.glsl"
+  };
+
+  static const u8 UBER_PANCAKE_VS[] = {
+#embed "shaders/common.glsl" suffix(, '\n',)
+#embed "shaders/enable_pancake.glsl" suffix(, '\n',)
+#embed "shaders/uber.vert.glsl"
+  };
+
+  static const u8 SHADOW_PANCAKE_FS[] = {
+#embed "shaders/common.glsl" suffix(, '\n',)
+#embed "shaders/shadow.frag.glsl"
   };
 
   static const u8 FULLSCREEN_VS[] = {
@@ -242,7 +255,11 @@ void r3d_try_load_shaders(rect viewport) {
     };
 
     uber_shadow_bundle = uber_bundle;
-    uber_shadow_bundle.sp = ogl_shader_make((char*)UBER_VS, (char*)SHADOW_FS);
+
+    shadow_shader = ogl_shader_make((char*)UBER_VS, (char*)SHADOW_FS);
+    shadow_shader_pancake = ogl_shader_make((char*)UBER_PANCAKE_VS, (char*)SHADOW_PANCAKE_FS);
+    uber_shadow_bundle.sp = shadow_shader_pancake;
+
     uber_shadow_bundle.rt = shadow_rt;
     uber_shadow_bundle.dyn_state.flags = OGL_DYN_STATE_FLAG_SCISSOR; 
     M_ZERO_ARRAY(uber_shadow_bundle.blend_state);
@@ -299,6 +316,8 @@ R3D_Ctx* r3dc_begin_forward(Arena *arena, rect viewport, Camera *c, CSM_Opt *cop
 
 
 R3D_Ctx* r3dc_begin_depth_i(Arena *arena, rect viewport, Camera *c, CSM_Opt *copt, s32 cascade_idx, R3D_Ctx_Flags flags) {
+  // HACK: we enable/disable pancaking here
+  uber_shadow_bundle.sp = (copt->eflags & CSM_EXTRA_PANCAKE) ? shadow_shader_pancake : shadow_shader;
 
   // HACK: we change the cmask of the global rt to write to correct component
   r3d_rt_from_render_mode(R3D_SHD)->cmask = (OGL_RT_CMASK_R << cascade_idx);

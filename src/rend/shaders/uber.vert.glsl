@@ -60,12 +60,16 @@ void main() {
 
 	gl_Position = proj * view * model_matrix * skinMat * vec4(pos, 1.0);
 
+#if PANCAKE_ENABLED
+    gl_Position.z = max(gl_Position.z, -gl_Position.w);
+#endif
+
   vs_out.tc[0] = tc_0;
   vs_out.tc[1] = tc_1;
   vs_out.tc[2] = tc_2;
   vs_out.tc[3] = tc_3;
 
-  // Normal mapping bullshido
+  // Normal mapping
   mat3 M = mat3(model_matrix);
   mat3 normal_matrix = transpose(inverse(M));
   vs_out.norm = normalize(normal_matrix * norm);

@@ -173,8 +173,7 @@ void game_update(struct Game_State *gs, float dt) {
   f32 th = bfont_measure_text_height(fi, score_str, font_scale);
   v2 hero_screen_pos = v2_sub(screen_from_world(v3_add(hero_pos,
           v3m(0,3.0*hero->box.col_hdim.y, 0)), gs->wdim, gs->cam.dirty_vp), v2m(tw/2.0, th/2.0)); 
-  r2d_push_text(r2d_pass_front(), gs->def_font_id, gs->game_viewport, 
-      gs->game_viewport, score_str, hero_screen_pos, font_scale, CLR_WHITE);
+  r2d_push_text(r2d_pass_front(), gs->def_font_id, gs->game_viewport, gs->game_viewport, score_str, hero_screen_pos, font_scale, CLR_WHITE);
 
   // Make a test coin if none exists
   if (world_count_entities(gs->world, ENTITY_KIND_COIN) == 0) {
@@ -476,7 +475,7 @@ void game_render(struct Game_State *gs, float dt) {
     gui_flag_selection(STR8L("cascade:"), 30, &gs->enabled_cascades, 4);
     gui_single_selection(STR8L("fit:"), 30, &gs->csm_opt.fit_mode, 2);
     gui_single_selection(STR8L("split algo:"), 30, &gs->csm_opt.split_mode, 5);
-    gui_flag_selection(STR8L("isect bvh:"), 30, &gs->csm_opt.isect_bvh, 1);
+    gui_flag_selection(STR8L("extra:"), 30, &gs->csm_opt.eflags, 2);
     gui_slider(STR8L("zadd (slider)"), &gs->csm_opt.zadd, 0, 1000);
 
     // Animation blending factor (for testing currently)
