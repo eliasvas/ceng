@@ -352,7 +352,7 @@ void game_render(struct Game_State *gs, float dt) {
     for (s32 cascade_idx = 0; cascade_idx < CSM_MAX_CASCADES; cascade_idx+=1) {
       if (!(gs->enabled_cascades & (0x1 << cascade_idx))) continue;
 
-      color cc = CLR_ALPHA(csm_get_cascade_idx_color(cascade_idx), 0.2);
+      color cc = CLR_ALPHA(csm_get_cascade_idx_color(cascade_idx), 0.25);
       r3dbg_frustum(opaque_pass->opt.cascade_frustum[cascade_idx], cc, false);
     }
   }
@@ -364,20 +364,17 @@ void game_render(struct Game_State *gs, float dt) {
 
 
   if (gs->rflags & R3D_FLAG_LSM_VIS) {
-
     for (s32 cascade_idx = 0; cascade_idx < CSM_MAX_CASCADES; cascade_idx+=1) {
       if (!(gs->enabled_cascades & (0x1 << cascade_idx))) continue;
 
-      color cc = CLR_ALPHA(csm_get_cascade_idx_color(cascade_idx), 0.3);
-      m4 m = m4_mult(m4_scale(v3m(2,2,2)), m4_inv(opaque_pass->lsms[cascade_idx]));
-      //m = m4d(1.0);
+      color cc = CLR_ALPHA(csm_get_cascade_idx_color(cascade_idx), 0.1);
+      m4 m = m4_mult(m4_inv(opaque_pass->lsms[cascade_idx]), m4_scale(v3m(2,2,2)));
       r3dbg_cube(m, cc, true);
     }
   }
 
 
   if (gs->rflags & R3D_FLAG_BVH_TEST) {
-
     BVH_Render_Config bvh_rc = {
       .colors = {
         [0] = v4_multf(CLR_GREEN_EVA, 0.5),
@@ -418,8 +415,9 @@ void game_render(struct Game_State *gs, float dt) {
       };
       verts[vcount++] = newvert;
     }
-    r3dc_imm_verts(transparent_pass, verts, vcount, OGL_PRIM_TYPE_TRIANGLE, m4d(1.0));
   }
+  if (vcount) r3dc_imm_verts(transparent_pass, verts, vcount, OGL_PRIM_TYPE_TRIANGLE, m4d(1.0));
+
   vcount = 0;
   for (Vertex_Chunk_Node *node = dbg_ctx->line_list.first; node != nullptr; node=node->next) {
     for (s32 vidx = 0; vidx < node->count; vidx+=1) {
@@ -432,12 +430,9 @@ void game_render(struct Game_State *gs, float dt) {
       };
       verts[vcount++] = newvert;
     }
-    r3dc_imm_verts(transparent_pass, verts, vcount, OGL_PRIM_TYPE_LINE, m4d(1.0));
   }
+  if (vcount) r3dc_imm_verts(transparent_pass, verts, vcount, OGL_PRIM_TYPE_LINE, m4d(1.0));
   r3dc_end(transparent_pass);
-
-
-
 
   ///////////////////////
   // Origin Grid

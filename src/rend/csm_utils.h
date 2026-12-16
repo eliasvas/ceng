@@ -129,7 +129,6 @@ static color csm_get_cascade_idx_color(s32 cascade_idx) {
 }
 
 // BBOX union between scene and final view space box
-
 static m4 lsm_from_frustum(frustum fw, v3 ld, f32 zadd, bbox scene) {
   // 0. Calculate the view matrix for the LSM by finding the world frustum center
   v3 f_center = frustum_calc_center(&fw);
@@ -152,8 +151,6 @@ static m4 lsm_from_frustum(frustum fw, v3 ld, f32 zadd, bbox scene) {
   // 4. Calculate the actual ortho matrix
   m4 lsm_proj = m4_ortho(bounds.min.x, bounds.max.x, bounds.min.y, bounds.max.y, -bounds.max.z, -bounds.min.z);
   m4 lsm = m4_mult(lsm_proj, lsm_view);
-
-  //r3dbg_cube(m4_mult(m4_inv(lsm), m4_scale(v3m(2,2,2))), CLR_ALPHA(CLR_BLUE, 0.4));
 
   return lsm;
 }
@@ -186,6 +183,7 @@ static m4 csm_calc_lsm_i(rect viewport, Camera *camera, CSM_Opt *csm_opt, s32 in
   );
 
   return lsm;
+
 }
 
 static v2 csm_convert_drange_to_viewspace(Camera *cam, v2 drange) {
