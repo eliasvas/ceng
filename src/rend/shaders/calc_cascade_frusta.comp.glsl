@@ -1,4 +1,4 @@
-layout(local_size_x = 1, local_size_y = 1) in;
+layout(local_size_x = 8, local_size_y = 8, local_size_z = MAX_CASCADES) in;
 layout (binding = 0) uniform sampler2D depth_buffer;
 
 layout(std430, binding = 0) buffer buf {
@@ -16,8 +16,12 @@ layout(std430, binding = 0) buffer buf {
 };
  
 void main() {
-  uint split_idx = gl_WorkGroupID.z;
-  ivec2 pixel_coords = ivec2(gl_WorkGroupID.xy);
+  ivec2 pixel_coords = ivec2(gl_GlobalInvocationID.x,gl_GlobalInvocationID.y); 
+  uint split_idx = uint(gl_LocalInvocationID.z);
+
+  ivec2 size = textureSize(depth_buffer, 0);
+  if (any(greaterThanEqual(pixel_coords, size))) return;
+
   float depth = texelFetch(depth_buffer, pixel_coords, 0).x;
   uint d = floatBitsToUint(depth);
   vec2 tc = vec2(pixel_coords) / vec2(textureSize(depth_buffer, 0));

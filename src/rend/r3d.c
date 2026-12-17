@@ -630,8 +630,13 @@ void r3d_compute_cascade_frusta(R3D_Ctx *rctx, frustum *dest) {
   // 0. compute the frusta for each cascade idx via a compute shader invocation
   calc_cascade_frusta_bundle.textures[0] = 
     (Ogl_Tex_Slot){ .name = "depth_buffer", .tex = offscreen_rt.depth_attachment };
+  // This might be wrong.. for (1-7) last groups modulo ?
+  u32 localsize[3] = {8,8,CSM_MAX_CASCADES};
   ogl_compute_bundle_dispatch(&calc_cascade_frusta_bundle, 
-      offscreen_rt.depth_attachment.width, offscreen_rt.depth_attachment.height, CSM_MAX_CASCADES);
+      (offscreen_rt.depth_attachment.width + localsize[0]-1)/localsize[0], // round up 
+      (offscreen_rt.depth_attachment.height + localsize[1]-1)/localsize[1],  // round up
+      1
+  );
 
   // 1. Get the min/max z values and update drange_01
   Depth_Range_SSBO sdata = (Depth_Range_SSBO){};

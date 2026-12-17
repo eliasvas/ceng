@@ -322,7 +322,6 @@ void game_render(struct Game_State *gs, float dt) {
   ///////////////////////
   // TRANSPARENT PASS
   ///////////////////////
-
   R3D_Ctx *transparent_pass = r3dc_begin_transparent(gs->frame_arena, gs->game_viewport, &gs->cam, &gs->csm_opt, gs->rflags);
   if (gs->rflags & R3D_FLAG_RENDER_MESHES) {
     for (s32 i = 0; i < gs->world->rcommand_count; i+=1) {

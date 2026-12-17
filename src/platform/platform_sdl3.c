@@ -390,7 +390,7 @@ int main(void) {
       return 1;
   }
   // VSYNC I Think?
-  SDL_GL_SetSwapInterval(1);
+  //SDL_GL_SetSwapInterval(1);
 
   if (!SDL_GL_MakeCurrent(window, gl_context)) {
       fprintf(stderr, "SDL_GL_MakeCurrent failed: %s\n", SDL_GetError());
