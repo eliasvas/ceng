@@ -19,7 +19,7 @@ void r3dbg_add_vertex_tri_list(D_Vertex v) {
   Vertex_Chunk_List *tri_list = &g_rdbg_ctx.tri_list;
 
   // If we dont have enough space we must allocate a new chunk
-  if (!tri_list->first || tri_list->first->count >= tri_list->first->cap) {
+  if (!tri_list->last || tri_list->first->count >= tri_list->first->cap) {
     Vertex_Chunk_Node *new_chunk = arena_push_array(g_rdbg_ctx.arena, Vertex_Chunk_Node, 1);
     new_chunk->count= 0;
     new_chunk->cap = VERTEX_CHUNK_COUNT;
@@ -39,7 +39,7 @@ void r3dbg_add_vertex_line_list(D_Vertex v) {
   Vertex_Chunk_List *line_list = &g_rdbg_ctx.line_list;
 
   // If we dont have enough space we must allocate a new chunk
-  if (!line_list->first || line_list->first->count >= line_list->first->cap) {
+  if (!line_list->last || line_list->first->count >= line_list->first->cap) {
     Vertex_Chunk_Node *new_chunk = arena_push_array(g_rdbg_ctx.arena, Vertex_Chunk_Node, 1);
     new_chunk->count= 0;
     new_chunk->cap = VERTEX_CHUNK_COUNT;
@@ -117,50 +117,92 @@ void r3dbg_frustum(frustum f, color c, b32 add_line) {
   }
 }
 
-// TODO: This is slow
+typedef enum {
+  CF_FRONT_BL,
+  CF_FRONT_TL,
+  CF_FRONT_TR,
+  CF_FRONT_BR,
+
+  CF_BACK_BL,
+  CF_BACK_TL,
+  CF_BACK_TR,
+  CF_BACK_BR,
+
+  CF_COUNT,
+} CUBE_FACES;
+
 void r3dbg_cube(m4 model, color c, b32 add_line) { 
-  D_Vertex cube_verts[36] = {
-    (D_Vertex) {.p = v3m(-0.5f,-0.5f, 0.5f), .c = c},
-    (D_Vertex) {.p = v3m( 0.5f,-0.5f, 0.5f), .c = c},
-    (D_Vertex) {.p = v3m( 0.5f, 0.5f, 0.5f), .c = c},
-    (D_Vertex) {.p = v3m(-0.5f,-0.5f, 0.5f), .c = c},
-    (D_Vertex) {.p = v3m( 0.5f, 0.5f, 0.5f), .c = c},
-    (D_Vertex) {.p = v3m(-0.5f, 0.5f, 0.5f), .c = c},
-    (D_Vertex) {.p = v3m(-0.5f,-0.5f,-0.5f), .c = c},
-    (D_Vertex) {.p = v3m(-0.5f, 0.5f,-0.5f), .c = c},
-    (D_Vertex) {.p = v3m( 0.5f, 0.5f,-0.5f), .c = c},
-    (D_Vertex) {.p = v3m(-0.5f,-0.5f,-0.5f), .c = c},
-    (D_Vertex) {.p = v3m( 0.5f, 0.5f,-0.5f), .c = c},
-    (D_Vertex) {.p = v3m( 0.5f,-0.5f,-0.5f), .c = c},
-    (D_Vertex) {.p = v3m(-0.5f, 0.5f,-0.5f), .c = c},
-    (D_Vertex) {.p = v3m(-0.5f, 0.5f, 0.5f), .c = c},
-    (D_Vertex) {.p = v3m( 0.5f, 0.5f, 0.5f), .c = c},
-    (D_Vertex) {.p = v3m(-0.5f, 0.5f,-0.5f), .c = c},
-    (D_Vertex) {.p = v3m( 0.5f, 0.5f, 0.5f), .c = c},
-    (D_Vertex) {.p = v3m( 0.5f, 0.5f,-0.5f), .c = c},
-    (D_Vertex) {.p = v3m(-0.5f,-0.5f,-0.5f), .c = c},
-    (D_Vertex) {.p = v3m( 0.5f,-0.5f,-0.5f), .c = c},
-    (D_Vertex) {.p = v3m( 0.5f,-0.5f, 0.5f), .c = c},
-    (D_Vertex) {.p = v3m(-0.5f,-0.5f,-0.5f), .c = c},
-    (D_Vertex) {.p = v3m( 0.5f,-0.5f, 0.5f), .c = c},
-    (D_Vertex) {.p = v3m(-0.5f,-0.5f, 0.5f), .c = c},
-    (D_Vertex) {.p = v3m( 0.5f,-0.5f,-0.5f), .c = c},
-    (D_Vertex) {.p = v3m( 0.5f, 0.5f,-0.5f), .c = c},
-    (D_Vertex) {.p = v3m( 0.5f, 0.5f, 0.5f), .c = c},
-    (D_Vertex) {.p = v3m( 0.5f,-0.5f,-0.5f), .c = c},
-    (D_Vertex) {.p = v3m( 0.5f, 0.5f, 0.5f), .c = c},
-    (D_Vertex) {.p = v3m( 0.5f,-0.5f, 0.5f), .c = c},
-    (D_Vertex) {.p = v3m(-0.5f,-0.5f,-0.5f), .c = c},
-    (D_Vertex) {.p = v3m(-0.5f,-0.5f, 0.5f), .c = c},
-    (D_Vertex) {.p = v3m(-0.5f, 0.5f, 0.5f), .c = c},
-    (D_Vertex) {.p = v3m(-0.5f,-0.5f,-0.5f), .c = c},
-    (D_Vertex) {.p = v3m(-0.5f, 0.5f, 0.5f), .c = c},
-    (D_Vertex) {.p = v3m(-0.5f, 0.5f,-0.5f), .c = c},
+  D_Vertex cube_verts[CF_COUNT] = {
+    [CF_FRONT_BL] = {.p = v3m(-0.5f, -0.5f, +0.5f), .c = c},
+    [CF_FRONT_TL] = {.p = v3m(-0.5f, +0.5f, +0.5f), .c = c},
+    [CF_FRONT_TR] = {.p = v3m(+0.5f, +0.5f, +0.5f), .c = c},
+    [CF_FRONT_BR] = {.p = v3m(+0.5f, -0.5f, +0.5f), .c = c},
+
+    [CF_BACK_BL] = {.p = v3m(-0.5f, -0.5f, -0.5f), .c = c},
+    [CF_BACK_TL] = {.p = v3m(-0.5f, +0.5f, -0.5f), .c = c},
+    [CF_BACK_TR] = {.p = v3m(+0.5f, +0.5f, -0.5f), .c = c},
+    [CF_BACK_BR] = {.p = v3m(+0.5f, -0.5f, -0.5f), .c = c},
   };
 
+  // 0. Transform the cube vertices with the model matrix
   for (s32 vidx = 0; vidx < (s32)ARRAY_COUNT(cube_verts); vidx+=1) {
     v4 v = m4_multv(model, v4_from_v3(cube_verts[vidx].p, 1));
     cube_verts[vidx].p = v3m(v.x/v.w, v.y/v.w, v.z/v.w);
-    r3dbg_add_vertex(cube_verts[vidx], add_line);
+  }
+
+  // 1. Draw the cube
+  u32 cube_indices[] = {
+    // Near (+Z)
+    CF_FRONT_BL,CF_FRONT_TR,CF_FRONT_TL,
+    CF_FRONT_BL,CF_FRONT_BR,CF_FRONT_TR,
+
+    // Far (-Z)
+    CF_BACK_BL,CF_BACK_TL,CF_BACK_TR,
+    CF_BACK_BL,CF_BACK_TR,CF_BACK_BR,
+
+    // Left (-X)
+    CF_FRONT_BL,CF_FRONT_TL,CF_BACK_TL,
+    CF_FRONT_BL,CF_BACK_TL,CF_BACK_BL,
+
+    // Right (+X)
+    CF_FRONT_BR,CF_BACK_BR,CF_BACK_TR,
+    CF_FRONT_BR,CF_BACK_TR,CF_FRONT_TR,
+
+    // Top (+Y)
+    CF_FRONT_TL,CF_FRONT_TR,CF_BACK_TR,
+    CF_FRONT_TL,CF_BACK_TR,CF_BACK_TL,
+
+    // Bottom (-Z)
+    CF_FRONT_BL,CF_BACK_BL,CF_BACK_BR,
+    CF_FRONT_BL,CF_BACK_BR,CF_FRONT_BR,
+  };
+  for (s32 cubeidx = 0; cubeidx < (s32)ARRAY_COUNT(cube_indices); cubeidx+=1) {
+    r3dbg_add_vertex(cube_verts[cube_indices[cubeidx]], false);
+  }
+
+  // 2. (Optional) Draw the line
+  if (add_line) {
+    u32 indices[] = {
+      // Near
+      CF_FRONT_BL, CF_FRONT_BR,
+      CF_FRONT_BR, CF_FRONT_TR,
+      CF_FRONT_TR, CF_FRONT_TL,
+      CF_FRONT_TL, CF_FRONT_BL,
+      // Far
+      CF_BACK_BL, CF_BACK_BR,
+      CF_BACK_BR, CF_BACK_TR,
+      CF_BACK_TR, CF_BACK_TL,
+      CF_BACK_TL, CF_BACK_BL,
+      // Inters
+      CF_BACK_BL, CF_FRONT_BL,
+      CF_BACK_BR, CF_FRONT_BR,
+      CF_BACK_TL, CF_FRONT_TL,
+      CF_BACK_TR, CF_FRONT_TR,
+    };
+    for (s32 i = 0; i < (s32)ARRAY_COUNT(indices); ++i) {
+      D_Vertex v = cube_verts[indices[i]];
+      v.c = CLR_BLACK;
+      r3dbg_add_vertex_line_list(v);
+    }
   }
 }

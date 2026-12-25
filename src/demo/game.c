@@ -163,6 +163,7 @@ void game_update(struct Game_State *gs, float dt) {
   r3d_try_load_shaders(gs->game_viewport);
 
 
+#if 0
   // Push score over da hero
   Entity *hero = world_get_entity(gs->world, gs->hero_id);
   v3 hero_pos = hero->world.t;
@@ -174,6 +175,7 @@ void game_update(struct Game_State *gs, float dt) {
   v2 hero_screen_pos = v2_sub(screen_from_world(v3_add(hero_pos,
           v3m(0,3.0*hero->box.col_hdim.y, 0)), gs->wdim, gs->cam.dirty_vp), v2m(tw/2.0, th/2.0)); 
   r2d_push_text(r2d_pass_front(), gs->def_font_id, gs->game_viewport, gs->game_viewport, score_str, hero_screen_pos, font_scale, CLR_WHITE);
+#endif
 
   // Make a test coin if none exists
   if (world_count_entities(gs->world, ENTITY_KIND_COIN) == 0) {
@@ -229,6 +231,7 @@ void game_render(struct Game_State *gs, float dt) {
   r3d_clear();
   cam_update(&gs->cam, &gs->input, dt);
 
+#if 1
   // Do world picking..
   b32 lmb_pressed = input_mkey_pressed(&gs->input, INPUT_MOUSE_LMB);
   if (lmb_pressed) {
@@ -250,6 +253,7 @@ void game_render(struct Game_State *gs, float dt) {
       e->tint = v4m(brand_frange(0,1),brand_range(0,1),brand_range(0,1),1);
     }
   }
+#endif
 
 
   // Rest of the frame
@@ -416,6 +420,7 @@ void game_render(struct Game_State *gs, float dt) {
   }
   if (vcount) r3dc_imm_verts(transparent_pass, verts, vcount, OGL_PRIM_TYPE_TRIANGLE, m4d(1.0));
 
+  verts = arena_push_array_nz(gs->frame_arena, Uber_Vertex, dbg_ctx->line_list.vertex_count);
   vcount = 0;
   for (Vertex_Chunk_Node *node = dbg_ctx->line_list.first; node != nullptr; node=node->next) {
     for (s32 vidx = 0; vidx < node->count; vidx+=1) {
