@@ -188,7 +188,7 @@ static b32 serialize_all(World_Serializer *wserializer, World *data) {
 
 static World_Serializer wserializer_from_fullpath(Arena *arena, str8 fullpath) {
   Temp_Arena temp = get_scratch(&arena,1);
-  char* fullpath_cstr = cstr_from_str8(temp.arena, fullpath);
+  const char* fullpath_cstr = cstr_from_str8(temp.arena, fullpath);
 
   World_Serializer s = (World_Serializer) {
     .is_writing = true,
@@ -205,7 +205,7 @@ static void wserializer_finish(World_Serializer *serializer) {
 
 static World_Serializer wdeserializer_from_fullpath(Arena *arena, str8 fullpath) {
   Temp_Arena temp = get_scratch(&arena,1);
-  char* fullpath_cstr = cstr_from_str8(temp.arena, fullpath);
+  const char* fullpath_cstr = cstr_from_str8(temp.arena, fullpath);
 
   World_Serializer s = (World_Serializer) {
     .is_writing = false,

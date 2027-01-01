@@ -293,16 +293,22 @@ f64 platform_get_time() {
   return (f64)get_time_ns() / (f64)get_nano_freq();
 }
 
+const char *platform_get_base_path(void) {
+  return SDL_GetBasePath();
+}
+
 void platform_try_reload_gamelib(Game_State *gs, Game_Api *game_api, b32 call_init) {
   struct stat glib_stat;
-  if (stat("build/libgame.so", &glib_stat) == -1) {
+
+  buf gamelib_path = arena_sprintf(gs->frame_arena, "%slibgame.so\0", platform_get_base_path());
+
+  if (stat(gamelib_path.data, &glib_stat) == -1) {
     printf("couldn't stat libgame.so - loading statically (no action needed)\n");
     game_api->init     = game_init;
     game_api->update   = game_update;
     game_api->render   = game_render;
     game_api->shutdown = game_shutdown;
   } else {
-    buf gamelib_path = MAKE_STR("build/libgame.so");
     s64 mod_time = glib_stat.st_mtim.tv_nsec;
 
     // If its a reload (not first time, copy the dll to another file first
@@ -313,13 +319,13 @@ void platform_try_reload_gamelib(Game_State *gs, Game_Api *game_api, b32 call_in
           dlclose(game_api->lib);
         }            
 #if OS_WINDOWS
-        buf cp_cmd = arena_sprintf(gs->frame_arena, "copy build/libgame.so build/libgame_%d.so", reload_count);
+        buf cp_cmd = arena_sprintf(gs->frame_arena, "copy %slibgame.so %slibgame_%d.so", platform_get_base_path(), reload_count);
 #else
-        buf cp_cmd = arena_sprintf(gs->frame_arena, "cp build/libgame.so build/libgame_%d.so", reload_count);
+        buf cp_cmd = arena_sprintf(gs->frame_arena, "cp %slibgame.so %slibgame_%d.so", platform_get_base_path(), reload_count);
 #endif
         system(cp_cmd.data);
         game_api->last_modified = mod_time;
-        gamelib_path = arena_sprintf(gs->frame_arena, "build/libgame_%d.so", reload_count);
+        gamelib_path = arena_sprintf(gs->frame_arena, "%slibgame_%d.so", platform_get_base_path(), reload_count);
       } else {
         return;
       }
@@ -390,7 +396,7 @@ int main(void) {
       return 1;
   }
   // VSYNC I Think?
-  //SDL_GL_SetSwapInterval(1);
+  SDL_GL_SetSwapInterval(1);
 
   if (!SDL_GL_MakeCurrent(window, gl_context)) {
       fprintf(stderr, "SDL_GL_MakeCurrent failed: %s\n", SDL_GetError());
@@ -434,17 +440,17 @@ int main(void) {
   gs.atlas = am_load_from_data(STR8L("atlas.png"), STR8((char*)atlas_data, sizeof(atlas_data)));
   gs.atlas_sprites_per_dim = v2m(16,10);
 
-  gs.lantern_model_asset_id = am_load_from_fullpath(STR8L("data/gltf-sample-models/2.0/Lantern/glTF-Binary/Lantern.glb"));
-  gs.fox_model_asset_id = am_load_from_fullpath(STR8L("data/gltf-sample-models/2.0/Fox/glTF-Binary/Fox.glb"));
-  gs.hero_model_asset_id = am_load_from_fullpath(STR8L("data/StarterKitPlatformer/models/character.glb"));
-  gs.coin_model_asset_id = am_load_from_fullpath(STR8L("data/StarterKitPlatformer/models/coin.glb"));
+  gs.lantern_model_asset_id = am_load_from_relpath(STR8L("data/gltf-sample-models/2.0/Lantern/glTF-Binary/Lantern.glb"));
+  gs.fox_model_asset_id = am_load_from_relpath(STR8L("data/gltf-sample-models/2.0/Fox/glTF-Binary/Fox.glb"));
+  gs.hero_model_asset_id = am_load_from_relpath(STR8L("data/StarterKitPlatformer/models/character.glb"));
+  gs.coin_model_asset_id = am_load_from_relpath(STR8L("data/StarterKitPlatformer/models/coin.glb"));
 
-  gs.building_a_asset_id = am_load_from_fullpath(STR8L("data/Starter-Kit-City-Builder/models/building-small-a.glb"));
-  gs.building_b_asset_id = am_load_from_fullpath(STR8L("data/Starter-Kit-City-Builder/models/building-small-b.glb"));
-  gs.pavement_asset_id = am_load_from_fullpath(STR8L("data/Starter-Kit-City-Builder/models/pavement.glb"));
-  gs.road_asset_id = am_load_from_fullpath(STR8L("data/Starter-Kit-City-Builder/models/road-straight.glb"));
+  gs.building_a_asset_id = am_load_from_relpath(STR8L("data/Starter-Kit-City-Builder/models/building-small-a.glb"));
+  gs.building_b_asset_id = am_load_from_relpath(STR8L("data/Starter-Kit-City-Builder/models/building-small-b.glb"));
+  gs.pavement_asset_id = am_load_from_relpath(STR8L("data/Starter-Kit-City-Builder/models/pavement.glb"));
+  gs.road_asset_id = am_load_from_relpath(STR8L("data/Starter-Kit-City-Builder/models/road-straight.glb"));
 
-  gs.def_font_id = am_load_from_fullpath(STR8L("data/ProggyClean.ttf"));
+  gs.def_font_id = am_load_from_relpath(STR8L("data/ProggyClean.ttf"));
 
   f64 dt = 1.0/60.0;
   u64 frame_count = 0;

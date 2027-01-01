@@ -22,19 +22,19 @@ static Asset_Handle am_get(Asset_Id id) {
 // This is a great help actually!
 #define AM_GET(id, field) (&((Asset_Node*)am_get(id))->field)
 
-Asset_Id asset_cache_load_from_data(Asset_Cache *mgr, str8 asset_fullpath, str8 asset_data);
+Asset_Id asset_cache_load_from_data(Asset_Cache *mgr, str8 asset_relpath, str8 asset_data);
 static Asset_Id am_load_from_data(str8 asset_path, str8 asset_data) {
   //Asset_Id id = asset_id_from_path(asset_path);
   return asset_cache_load_from_data(g_am.cache, asset_path, asset_data);
 }
 
-Asset_Id asset_cache_load_from_fullpath(Asset_Cache *mgr, str8 asset_fullpath);
-static Asset_Id am_load_from_fullpath(str8 asset_fullpath) {
+Asset_Id asset_cache_load_from_relpath(Asset_Cache *mgr, str8 asset_relpath);
+static Asset_Id am_load_from_relpath(str8 asset_relpath) {
   //str8 file = str8_extract_filename(asset_path);
   //Asset_Id id = asset_id_from_path(file);
   //assert(id.kind == ASSET_KIND_MODEL);
 
-  return asset_cache_load_from_fullpath(g_am.cache, asset_fullpath);
+  return asset_cache_load_from_relpath(g_am.cache, asset_relpath);
 }
 
 Asset_Cache* asset_cache_init(Asset_Mgr *parent);

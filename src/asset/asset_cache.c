@@ -4,6 +4,7 @@
 // FIXME: put this in game_state
 Asset_Mgr g_am = {};
 
+char *platform_get_base_path();
 extern u8* platform_img_to_raw(Arena *arena, str8 image_data_png, v2 *out_dim);
 
 Asset_Cache* asset_cache_init(Asset_Mgr *parent) {
@@ -44,10 +45,10 @@ Asset_Node *asset_cache_get(Asset_Cache *mgr, Asset_Id id) {
   return (node) ? node : &(mgr->default_value);
 }
 
-Asset_Id asset_cache_load_from_data(Asset_Cache *mgr, str8 asset_fullpath, str8 asset_data) { // maybe pass this as argument we got from am_load_from_data(..)
-  str8 dir = str8_extract_path(asset_fullpath);
-  str8 file = str8_extract_filename(asset_fullpath);
-  //printf("fullpath:%.*s\n", STR8_VARG(asset_fullpath));
+Asset_Id asset_cache_load_from_data(Asset_Cache *mgr, str8 asset_relpath, str8 asset_data) { // maybe pass this as argument we got from am_load_from_data(..)
+  str8 dir = str8_extract_path(asset_relpath);
+  str8 file = str8_extract_filename(asset_relpath);
+  //printf("relpath:%.*s\n", STR8_VARG(asset_relpath));
   //printf("filepath:%.*s\n", STR8_VARG(file));
   Asset_Id id = asset_id_from_path(file); 
   Asset_Node *node = arena_push_array(mgr->parent->arena, Asset_Node, 1);
@@ -87,12 +88,25 @@ Asset_Id asset_cache_load_from_data(Asset_Cache *mgr, str8 asset_fullpath, str8 
   return id;
 }
 
-Asset_Id asset_cache_load_from_fullpath(Asset_Cache *mgr, str8 asset_fullpath) { 
-  char* path = cstr_from_str8(mgr->parent->tarena, asset_fullpath);
-  u32 count = 0;
-  u8 *data = (u8*)read_whole_file_binary(path, &count);
-  str8 asset_data = STR8(data, count);
+Asset_Id asset_cache_load_from_relpath(Asset_Cache *mgr, str8 asset_relpath) { 
 
-  //str8 file = str8_extract_filename(asset_fullpath);
-  return asset_cache_load_from_data(mgr, asset_fullpath, asset_data);
+  // TODO: make this configurable / pull this out
+  str8 search_dirs[] = {
+    [0] = STR8L("./"),
+    [1] = STR8L("../"),
+    [2] = str8_sprintf(mgr->parent->tarena, "%s../", platform_get_base_path()),
+  };
+
+  for (s32 dir_idx = 0; dir_idx < (s32)ARRAY_COUNT(search_dirs); dir_idx+=1) {
+    str8 asset_fullpath = str8_concat(mgr->parent->tarena, search_dirs[dir_idx], asset_relpath);
+    const char *path = cstr_from_str8(mgr->parent->tarena, asset_fullpath);
+    u32 count = 0;
+    u8 *data = (u8*)read_whole_file_binary(path, &count);
+    if (!data)continue;
+    str8 asset_data = STR8(data, count);
+
+    return asset_cache_load_from_data(mgr, asset_fullpath, asset_data);
+  }
+
+  return (Asset_Id){};
 }

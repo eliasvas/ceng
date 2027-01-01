@@ -55,7 +55,7 @@ typedef struct {
 #ifndef STR_IMPLEMENTATION
 
 int64_t cstr_count(const char *s);
-char* cstr_from_str8(Arena *arena, str8 s);
+const char* cstr_from_str8(Arena *arena, str8 s);
 str8 upper_from_str8(Arena *arena, str8 base);
 str8 lower_from_str8(Arena *arena, str8 base);
 bool str8_eq(str8 left, str8 right);
